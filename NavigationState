@@ -1,0 +1,66 @@
+import type { NavigationState } from '@react-navigation/native';
+
+type NavigationStateLike = {
+  type?: string;
+  index?: number;
+  routes: Array<{
+    name: string;
+    state?: NavigationStateLike;
+  }>;
+};
+
+export function getActiveRoutePath(state: NavigationStateLike): string[] {
+  const path: string[] = [];
+  let current: NavigationStateLike | undefined = state;
+
+  while (current) {
+    const activeIndex: number =
+      current.index !== undefined ? current.index : current.routes.length - 1;
+    const route: NavigationStateLike['routes'][number] | undefined =
+      current.routes[activeIndex];
+
+    if (!route) {
+      break;
+    }
+
+    path.push(route.name);
+    current = route.state;
+  }
+
+  return path;
+}
+
+export function formatNavigationTree(
+  state: NavigationStateLike,
+  depth = 0,
+): string {
+  const indent = '  '.repeat(depth);
+  const childIndent = '  '.repeat(depth + 1);
+  const activeIndex =
+    state.index !== undefined ? state.index : state.routes.length - 1;
+  const lines = [
+    `${indent}${state.type ?? 'navigator'} (index=${activeIndex})`,
+  ];
+
+  state.routes.forEach((route, index) => {
+    const marker = index === activeIndex ? '▶' : ' ';
+    lines.push(`${childIndent}${marker} ${route.name}`);
+
+    if (route.state) {
+      lines.push(formatNavigationTree(route.state, depth + 2));
+    }
+  });
+
+  return lines.join('\n');
+}
+
+export function logNavigationState(state: NavigationState | undefined) {
+  if (!state) {
+    return;
+  }
+
+  const activePath = getActiveRoutePath(state);
+
+  console.log(`[Navigation] Active: ${activePath.join(' > ')}`);
+  console.log(`[Navigation] Route stack:\n${formatNavigationTree(state)}`);
+}
